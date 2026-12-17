@@ -5,10 +5,11 @@ info:
     email: support@swagger.io
     name: API Support
     url: http://www.swagger.io/support
-  description: A robust storage provider service supporting Local, S3, and RustFS backends.
+  description: A robust storage provider service supporting Local, S3, and RustFS
+    backends.
   license:
     name: Apache 2.0
-    url: http://www.apache.org/licenses/LICENSE-0.0.html
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
   termsOfService: http://swagger.io/terms/
   title: Sereni Storage Provider API
   version: "1.0"
@@ -57,6 +58,12 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "401":
+          description: Missing or wrong API key
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "404":
           description: File Not Found
           schema:
@@ -69,6 +76,8 @@ paths:
             additionalProperties:
               type: string
             type: object
+      security:
+      - ApiKeyAuth: []
       summary: Get storage consumption
       tags:
       - storage
@@ -96,12 +105,20 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "401":
+          description: Missing or wrong API key
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "500":
           description: Internal Server Error
           schema:
             additionalProperties:
               type: string
             type: object
+      security:
+      - ApiKeyAuth: []
       summary: Delete a file
       tags:
       - storage
@@ -127,12 +144,20 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "401":
+          description: Missing or wrong API key
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "404":
           description: File Not Found
           schema:
             additionalProperties:
               type: string
             type: object
+      security:
+      - ApiKeyAuth: []
       summary: Download a file
       tags:
       - storage
@@ -149,6 +174,11 @@ paths:
         in: formData
         name: path
         type: string
+      - description: Content type to store. Kept as it is; without it the type is
+          guessed from the file name
+        in: formData
+        name: content_type
+        type: string
       produces:
       - application/json
       responses:
@@ -164,13 +194,32 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "401":
+          description: Missing or wrong API key
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "413":
+          description: File too large
+          schema:
+            additionalProperties:
+              type: string
+            type: object
         "500":
           description: Internal Server Error
           schema:
             additionalProperties:
               type: string
             type: object
+      security:
+      - ApiKeyAuth: []
       summary: Upload a file
       tags:
       - storage
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: X-API-Key
+    type: apiKey
 swagger: "2.0"

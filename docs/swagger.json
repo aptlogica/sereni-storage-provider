@@ -11,7 +11,7 @@
         },
         "license": {
             "name": "Apache 2.0",
-            "url": "http://www.apache.org/licenses/LICENSE-0.0.html"
+            "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
         },
         "version": "1.0"
     },
@@ -52,6 +52,11 @@
         },
         "/storage/consumption": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Returns the size in bytes of a file or directory",
                 "produces": [
                     "application/json"
@@ -86,6 +91,15 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Missing or wrong API key",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "404": {
                         "description": "File Not Found",
                         "schema": {
@@ -109,6 +123,11 @@
         },
         "/storage/delete": {
             "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Deletes a file from the configured storage provider",
                 "produces": [
                     "application/json"
@@ -145,6 +164,15 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Missing or wrong API key",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -159,6 +187,11 @@
         },
         "/storage/download": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Downloads a file from the configured storage provider",
                 "produces": [
                     "application/octet-stream"
@@ -192,6 +225,15 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Missing or wrong API key",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "404": {
                         "description": "File Not Found",
                         "schema": {
@@ -206,6 +248,11 @@
         },
         "/storage/upload": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Uploads a file to the configured storage provider",
                 "produces": [
                     "application/json"
@@ -226,6 +273,12 @@
                         "type": "string",
                         "description": "Path to store the file",
                         "name": "path",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Content type to store. Kept as it is; without it the type is guessed from the file name",
+                        "name": "content_type",
                         "in": "formData"
                     }
                 ],
@@ -248,6 +301,24 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Missing or wrong API key",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "File too large",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -259,6 +330,13 @@
                     }
                 }
             }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "X-API-Key",
+            "in": "header"
         }
     }
 }

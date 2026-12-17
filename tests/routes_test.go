@@ -64,10 +64,9 @@ func TestSetupRoutes(t *testing.T) {
 
 	// Create router
 	router := gin.New()
-	storagePath := "/tmp/test"
 
 	// Setup routes
-	routes.SetupRoutes(router, storageHandler, healthHandler, storagePath)
+	routes.SetupRoutes(router, storageHandler, healthHandler, "")
 
 	// Test cases for different routes
 	tests := []struct {

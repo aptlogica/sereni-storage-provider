@@ -291,7 +291,7 @@ func TestStorageService_UploadFile(t *testing.T) {
 			}
 			service := servicesPkg.NewStorageService(provider)
 
-			response, err := service.UploadFile(context.Background(), file, tt.path)
+			response, err := service.UploadFile(context.Background(), file, tt.path, "")
 			if tt.expectError {
 				if err == nil {
 					t.Errorf("expected error, got nil")

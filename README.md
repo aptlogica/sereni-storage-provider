@@ -34,6 +34,10 @@ All endpoints are prefixed with `/api/v1`.
 | DELETE | /storage/delete       | Delete a file                      |
 | GET    | /storage/consumption  | Get file/directory size            |
 
+Set `STORAGE_API_KEY` to protect every endpoint under `/storage`. Callers then send the key in the `X-API-Key` header; a missing or wrong key gets 401. Without it the endpoints are open, and the service logs a warning at startup. `/health` never needs the key.
+
+Files are only reachable through `/storage/download`. Upload accepts an optional `content_type` form field, which is stored as it is sent.
+
 See [docs/swagger.yaml](docs/swagger.yaml) for full OpenAPI spec and request/response details.
 
 ## Architecture Diagram
@@ -162,6 +166,10 @@ RUSTFS_SECRET_KEY=rustfsadmin
 RUSTFS_BUCKET=my-bucket
 RUSTFS_USE_SSL=false
 SERVER_PORT=8083
+# Shared with the services that call this one
+STORAGE_API_KEY=
+# Largest upload in bytes; default 10485760 (10 MB)
+MAX_UPLOAD_SIZE_BYTES=10485760
 ```
 
 ### Storage Backends

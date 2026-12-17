@@ -59,9 +59,15 @@ import (
 
 // @host localhost:8083
 // @BasePath /api/v1
+
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name X-API-Key
 func validateSecrets() {
 	log.Info().Msg("Secrets validated")
 }
+
+const maxMultipartMemory = 32 << 20 // 32 MiB
 
 func main() {
 	// 1. Load Configuration
@@ -99,14 +105,14 @@ func main() {
 	router.Use(middleware.RateLimit(int(cfg.Server.RateLimit)))
 
 	// Optional: Add CORS, Middleware here
-	// enforce MaxMultipartMemory from config
-	if cfg.Server.MaxUploadSizeBytes > 0 {
-		router.MaxMultipartMemory = cfg.Server.MaxUploadSizeBytes
-	} else {
-		router.MaxMultipartMemory = int64(10 << 20) // 10 MiB
-	}
+	// How much of an upload is kept in memory; the rest of a larger file goes to a temp file. It is not the
+	// upload limit (MAX_UPLOAD_SIZE_BYTES), so a high limit doesn't cost memory.
+	router.MaxMultipartMemory = maxMultipartMemory
 
-	routes.SetupRoutes(router, storageHandler, healthHandler, cfg.Storage.Dev.Path)
+	if cfg.Server.APIKey == "" {
+		log.Warn().Msg("STORAGE_API_KEY is not set, so anyone who can reach this service can read, write and delete files. A future release will require it")
+	}
+	routes.SetupRoutes(router, storageHandler, healthHandler, cfg.Server.APIKey)
 
 	// 6. Start Server
 	serverAddr := fmt.Sprintf("%s:%s", cfg.Server.Host, cfg.Server.Port)

@@ -22,6 +22,8 @@ type ServerConfig struct {
 	Scheme string
 	// MaxUploadSizeBytes caps max upload size accepted by server in bytes
 	MaxUploadSizeBytes int64
+	// APIKey protects the storage endpoints; empty leaves them open
+	APIKey string
 	// AllowedOrigins for CORS
 	AllowedOrigins []string
 	// RateLimit for the API, -1 means no limit
@@ -88,6 +90,7 @@ func LoadConfig() (Config, error) {
 	cfg.Server.Scheme = viper.GetString("SERVER_SCHEME")
 	cfg.Server.MaxUploadSizeBytes = viper.GetInt64("MAX_UPLOAD_SIZE_BYTES")
 	cfg.Server.RateLimit = viper.GetInt("RATE_LIMIT")
+	cfg.Server.APIKey = strings.TrimSpace(viper.GetString("STORAGE_API_KEY"))
 	// Parse allowed origins (comma-separated)
 	origins := viper.GetString("ALLOWED_ORIGINS")
 	if origins == "*" || origins == "" {

@@ -5,6 +5,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -24,6 +25,9 @@ type StorageHandler struct {
 }
 
 const (
+	// multipartOverhead is what the form around the file may add to the body
+	multipartOverhead = 1 << 20
+
 	pathParamRequiredMsg = "Path parameter is required"
 	invalidPathMsg       = "invalid path"
 )
@@ -47,13 +51,29 @@ func NewStorageHandler(service *services.StorageService, maxUploadSize int64, al
 // @Produce json
 // @Param file formData file true "File to upload"
 // @Param path formData string false "Path to store the file"
+// @Param content_type formData string false "Content type to store. Kept as it is; without it the type is guessed from the file name"
 // @Success 200 {object} map[string]string "File uploaded successfully"
 // @Failure 400 {object} map[string]string "Bad Request"
+// @Failure 401 {object} map[string]string "Missing or wrong API key"
+// @Failure 413 {object} map[string]string "File too large"
 // @Failure 500 {object} map[string]string "Internal Server Error"
+// @Security ApiKeyAuth
 // @Router /storage/upload [post]
 func (h *StorageHandler) Upload(c *gin.Context) {
+	if h.maxUploadSize > 0 {
+		// Stops reading a too large body early, instead of storing all of it in a temp file first
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, h.maxUploadSize+multipartOverhead)
+	}
 	file, err := c.FormFile("file")
+	if c.Request.MultipartForm != nil {
+		defer c.Request.MultipartForm.RemoveAll()
+	}
 	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "file too large"})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No file uploaded"})
 		return
 	}
@@ -79,7 +99,7 @@ func (h *StorageHandler) Upload(c *gin.Context) {
 		return
 	}
 
-	uploadResponse, err := h.service.UploadFile(c.Request.Context(), file, objectName)
+	uploadResponse, err := h.service.UploadFile(c.Request.Context(), file, objectName, c.PostForm("content_type"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to upload file"})
 		return
@@ -155,6 +175,8 @@ func isAllowedContentType(detected string, allowedTypes map[string]struct{}) boo
 // @Success 200 {file} file "File content"
 // @Failure 404 {object} map[string]string "File Not Found"
 // @Failure 400 {object} map[string]string "Bad Request"
+// @Failure 401 {object} map[string]string "Missing or wrong API key"
+// @Security ApiKeyAuth
 // @Router /storage/download [get]
 func (h *StorageHandler) Download(c *gin.Context) {
 	// objectPath passed as query param or part of URL
@@ -207,6 +229,8 @@ func (h *StorageHandler) Download(c *gin.Context) {
 // @Success 200 {object} map[string]string "File deleted successfully"
 // @Failure 400 {object} map[string]string "Bad Request"
 // @Failure 500 {object} map[string]string "Internal Server Error"
+// @Failure 401 {object} map[string]string "Missing or wrong API key"
+// @Security ApiKeyAuth
 // @Router /storage/delete [delete]
 func (h *StorageHandler) Delete(c *gin.Context) {
 	objectPath := c.Query("path")
@@ -243,6 +267,8 @@ func (h *StorageHandler) Delete(c *gin.Context) {
 // @Failure 400 {object} map[string]string "Bad Request"
 // @Failure 404 {object} map[string]string "File Not Found"
 // @Failure 500 {object} map[string]string "Internal Server Error"
+// @Failure 401 {object} map[string]string "Missing or wrong API key"
+// @Security ApiKeyAuth
 // @Router /storage/consumption [get]
 func (h *StorageHandler) GetConsumption(c *gin.Context) {
 	path := c.Query("path")

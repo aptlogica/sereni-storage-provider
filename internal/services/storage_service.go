@@ -59,19 +59,25 @@ type UploadResponse struct {
 	ObjectName string
 }
 
-func (s *StorageService) UploadFile(ctx context.Context, file *multipart.FileHeader, path string) (UploadResponse, error) {
+// UploadFile stores file at path. contentType is stored as it is when given: the caller may have lowered an
+// active type (SVG, HTML) to application/octet-stream on purpose. Without it the type is the file part's, or
+// guessed from the file name.
+func (s *StorageService) UploadFile(ctx context.Context, file *multipart.FileHeader, path, contentType string) (UploadResponse, error) {
 	src, err := file.Open()
 	if err != nil {
 		return UploadResponse{}, err
 	}
 	defer src.Close()
 
-	contentType := file.Header.Get("Content-Type")
+	explicit := contentType != ""
+	if !explicit {
+		contentType = file.Header.Get("Content-Type")
+	}
 	// If the client didn't provide a content-type or provided a generic one,
 	// try to infer a better value from the file extension. This prevents
 	// the storage backend from storing SVGs with `application/octet-stream` which
 	// browsers won't render.
-	if contentType == "" || contentType == "application/octet-stream" {
+	if !explicit && (contentType == "" || contentType == "application/octet-stream") {
 		ext := strings.ToLower(filepath.Ext(file.Filename))
 		if ext == ".svg" {
 			contentType = "image/svg+xml"

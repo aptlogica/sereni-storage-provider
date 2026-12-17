@@ -97,6 +97,9 @@ func (s *S3StorageProvider) Download(ctx context.Context, objectName string) (io
 		Key:    aws.String(objectName),
 	})
 	if err != nil {
+		if isObjectNotFound(err) {
+			return nil, app_errors.FileNotFound
+		}
 		return nil, err
 	}
 	return out.Body, nil
