@@ -1,6 +1,6 @@
 {
   "name": "Go DevContainer",
-  "image": "mcr.microsoft.com/devcontainers/go:1.21",
+  "image": "mcr.microsoft.com/devcontainers/go:1.27",
   "features": {},
   "settings": {
     "go.toolsManagement.autoUpdate": true
